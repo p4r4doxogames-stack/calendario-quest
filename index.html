@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AulaGrid">
+<meta name="theme-color" content="#0e0e14">
+<title>AulaGrid</title>
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+
+<!-- Apple Touch Icons -->
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<!-- Favicon -->
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="96x96" href="icons/icon-96.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-96.png">
+
+<!-- Apple splash / status bar color -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="msapplication-TileImage" content="icons/icon-144.png">
+<meta name="msapplication-TileColor" content="#0e0e14">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
+:root{
+  --bg:#0e0e14;--surface:#16161f;--surface2:#1e1e2a;--border:#2a2a38;
+  --accent:#7c6af7;--accent2:#f7c96a;--accent3:#6af7c9;
+  --text:#e8e8f0;--muted:#6b6b85;--danger:#f76a6a;
+  --slot-h:54px;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);display:flex;flex-direction:column;padding-top:var(--safe-top)}
+
+/* ── SPLASH ── */
+#splash{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s}
+#splash.hide{opacity:0;pointer-events:none}
+.splash-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:2.2rem;background:linear-gradient(135deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.splash-sub{font-size:.8rem;color:var(--muted)}
+.splash-spin{width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+
+/* ── OFFLINE ── */
+#offlineBanner{background:var(--danger);color:#fff;text-align:center;font-size:.73rem;padding:5px;font-family:'Syne',sans-serif;font-weight:700;display:none;flex-shrink:0}
+#offlineBanner.show{display:block}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 10px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.25rem;background:linear-gradient(135deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-actions{display:flex;gap:7px}
+.btn-icon{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:all .2s;position:relative}
+.btn-icon:hover{border-color:var(--accent);color:var(--accent)}
+.btn-icon:active{transform:scale(.92)}
+
+/* ── TABS ── */
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.tab-btn{flex:1;padding:10px 6px;font-family:'Syne',sans-serif;font-weight:700;font-size:.72rem;color:var(--muted);background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;text-transform:uppercase;letter-spacing:.5px}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── WEEK NAV ── */
+.week-nav{display:flex;align-items:center;justify-content:center;gap:14px;padding:7px 18px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.week-label{font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--muted);min-width:110px;text-align:center}
+.nav-btn{background:none;border:1px solid var(--border);color:var(--muted);width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:.85rem;transition:all .15s}
+.nav-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── VIEWS ── */
+.view{flex:1;overflow:hidden;display:none;flex-direction:column}
+.view.active{display:flex}
+
+/* ── GRID ── */
+.grid-wrapper{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.calendar-grid{display:grid;grid-template-columns:46px repeat(5,1fr);min-width:460px;position:relative}
+.day-header{padding:7px 3px 5px;text-align:center;font-family:'Syne',sans-serif;font-weight:700;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;background:var(--surface)}
+.day-header.today{color:var(--accent)}
+.day-header span.dn{display:block;font-size:.95rem;font-weight:800;color:var(--text);margin-top:2px}
+.day-header.today span.dn{background:var(--accent);color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:2px auto 0}
+.time-col-hdr{border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:50}
+.time-label{font-size:.58rem;color:var(--muted);padding:3px 3px 0;text-align:right;height:var(--slot-h);border-right:1px solid var(--border)}
+.hour-line{height:var(--slot-h);border-bottom:1px solid var(--border);position:relative}
+.half-line{position:absolute;top:50%;left:0;right:0;height:1px;background:var(--surface2)}
+
+/* ── CLASS CARD ── */
+.class-card{position:absolute;left:2px;right:2px;border-radius:7px;padding:4px 6px;font-size:.68rem;line-height:1.3;cursor:grab;touch-action:none;user-select:none;overflow:hidden;z-index:10;border-left:3px solid transparent}
+.class-card:active{cursor:grabbing;transform:scale(1.03)}
+.class-card.dragging{opacity:.85;z-index:200;transform:scale(1.04);box-shadow:0 10px 28px rgba(0,0,0,.6)}
+.card-subject{font-family:'Syne',sans-serif;font-weight:700;font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-info{color:rgba(255,255,255,.6);font-size:.6rem;margin-top:1px}
+.card-gcal{font-size:.55rem;color:rgba(255,255,255,.45);margin-top:1px}
+.card-del{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.35);border:none;color:rgba(255,255,255,.7);width:14px;height:14px;border-radius:3px;font-size:.58rem;cursor:pointer;display:none;align-items:center;justify-content:center}
+.class-card:hover .card-del{display:flex}
+.color-0{background:linear-gradient(135deg,#3b2fa0,#5b45d4);border-left-color:var(--accent)}
+.color-1{background:linear-gradient(135deg,#8b3a3a,#d45b5b);border-left-color:var(--danger)}
+.color-2{background:linear-gradient(135deg,#1a6b4a,#2db87e);border-left-color:var(--accent3)}
+.color-3{background:linear-gradient(135deg,#6b5a1a,#d4a82d);border-left-color:var(--accent2)}
+.color-4{background:linear-gradient(135deg,#1a4a6b,#2d8bd4);border-left-color:#6ab4f7}
+.color-5{background:linear-gradient(135deg,#4a1a6b,#8b2dd4);border-left-color:#c46af7}
+.color-gcal{background:linear-gradient(135deg,#1a6b2a,#1a73e8);border-left-color:#4fc3f7}
+
+/* ── TASKS VIEW ── */
+.tasks-wrapper{flex:1;overflow-y:auto;padding:16px}
+.tasks-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tasks-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem}
+.tasks-add-btn{background:var(--accent);border:none;color:#fff;width:32px;height:32px;border-radius:10px;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.task-group{margin-bottom:20px}
+.task-group-label{font-size:.65rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:8px;font-family:'Syne',sans-serif;font-weight:700}
+.task-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:flex-start;gap:12px;transition:border-color .2s}
+.task-item:hover{border-color:var(--border)}
+.task-check{width:20px;height:20px;border-radius:6px;border:2px solid var(--border);background:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;margin-top:1px}
+.task-check.done{background:var(--accent3);border-color:var(--accent3)}
+.task-check.done::after{content:'✓';font-size:.7rem;color:#0e0e14;font-weight:900}
+.task-check.missed{background:var(--danger);border-color:var(--danger)}
+.task-check.missed::after{content:'✗';font-size:.7rem;color:#fff;font-weight:900}
+.task-body{flex:1;min-width:0}
+.task-title{font-size:.84rem;font-weight:500;font-family:'Syne',sans-serif;margin-bottom:2px}
+.task-title.done-text{text-decoration:line-through;color:var(--muted)}
+.task-meta{font-size:.68rem;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.task-tag{font-size:.6rem;padding:2px 6px;border-radius:4px;background:var(--surface2);border:1px solid var(--border)}
+.task-tag.smart{background:rgba(124,106,247,.15);border-color:rgba(124,106,247,.4);color:var(--accent)}
+.task-tag.gcal{background:rgba(26,115,232,.15);border-color:rgba(26,115,232,.4);color:#4fc3f7}
+.task-del-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:2px;opacity:0;transition:opacity .2s}
+.task-item:hover .task-del-btn{opacity:1}
+.task-notif-status{font-size:.62rem;display:flex;align-items:center;gap:4px;margin-top:4px}
+.notif-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.notif-dot.waiting{background:var(--accent2);animation:pulse-badge .8s ease infinite alternate}
+.notif-dot.done-dot{background:var(--accent3)}
+.notif-dot.missed-dot{background:var(--danger)}
+.empty-tasks{text-align:center;color:var(--muted);font-size:.82rem;padding:40px 20px}
+.empty-tasks div{font-size:2rem;margin-bottom:12px}
+
+/* ── SMART NOTIF PANEL (interactive) ── */
+#smartNotifPanel{
+  position:fixed;top:calc(70px + var(--safe-top));left:50%;
+  transform:translateX(-50%) translateY(-200px);
+  background:var(--surface);border:1px solid var(--accent);
+  border-radius:18px;padding:18px;z-index:3000;
+  min-width:300px;max-width:92vw;
+  box-shadow:0 12px 40px rgba(124,106,247,.35);
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1);
+}
+#smartNotifPanel.show{transform:translateX(-50%) translateY(0)}
+.snp-icon{font-size:2rem;text-align:center;margin-bottom:8px}
+.snp-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;text-align:center;margin-bottom:4px}
+.snp-body{font-size:.75rem;color:var(--muted);text-align:center;margin-bottom:14px}
+.snp-timer{font-size:.7rem;color:var(--accent2);text-align:center;margin-bottom:14px;font-family:'Syne',sans-serif;font-weight:700}
+.snp-actions{display:flex;flex-direction:column;gap:8px}
+.snp-btn{padding:11px 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:10px}
+.snp-btn:hover{border-color:var(--accent)}
+.snp-btn:active{transform:scale(.97)}
+.snp-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.snp-btn.danger{background:rgba(247,106,106,.15);border-color:var(--danger);color:var(--danger)}
+.snp-btn .snp-btn-icon{font-size:1.1rem}
+.snp-btn .snp-btn-desc{font-size:.68rem;color:var(--muted);font-weight:400;display:block;margin-top:1px}
+.snp-btn.primary .snp-btn-desc,.snp-btn.danger .snp-btn-desc{color:rgba(255,255,255,.65)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:22px 22px 0 0;padding:20px 20px calc(20px + var(--safe-bottom));width:100%;max-width:520px;max-height:92vh;overflow-y:auto;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-handle{width:38px;height:4px;background:var(--border);border-radius:2px;margin:-4px auto 16px}
+.modal-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;margin-bottom:16px}
+.form-group{margin-bottom:12px}
+.form-label{font-size:.7rem;color:var(--muted);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:.5px}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:.83rem;transition:border-color .2s}
+.form-input:focus{outline:none;border-color:var(--accent)}
+select.form-input{cursor:pointer}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{padding:10px 16px;border-radius:11px;font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;transition:all .2s;border:none}
+.btn-primary{background:var(--accent);color:#fff;width:100%}
+.btn-primary:active{transform:scale(.97)}
+.btn-secondary{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-row{display:flex;gap:10px;margin-top:6px}
+
+/* ── COLOR PICKER ── */
+.color-picker{display:flex;gap:7px;flex-wrap:wrap}
+.cdot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .15s}
+.cdot.selected{border-color:#fff;transform:scale(1.2)}
+
+/* ── AI SECTION ── */
+.ai-section{border:1px dashed var(--border);border-radius:13px;padding:14px;margin-bottom:16px}
+.ai-section-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;color:var(--accent);margin-bottom:10px}
+.ai-tabs{display:flex;gap:7px;margin-bottom:12px}
+.ai-tab{flex:1;padding:7px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;cursor:pointer;transition:all .2s}
+.ai-tab.active{background:var(--surface2);border-color:var(--accent);color:var(--accent)}
+.text-area{width:100%;min-height:80px;resize:vertical;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px;color:var(--text);font-family:'DM Mono',monospace;font-size:.78rem}
+.text-area:focus{outline:none;border-color:var(--accent)}
+.upload-zone{border:2px dashed var(--border);border-radius:11px;padding:20px;text-align:center;cursor:pointer;transition:border-color .2s;position:relative}
+.upload-zone:hover{border-color:var(--accent)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-preview{width:100%;max-height:120px;object-fit:contain;border-radius:7px;margin-top:8px;display:none}
+.ai-status{display:none;align-items:center;gap:9px;padding:8px 12px;background:var(--surface2);border-radius:9px;margin-top:8px;font-size:.74rem;color:var(--accent3)}
+.ai-status.show{display:flex}
+.spinner{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent3);border-radius:50%;animation:spin .8s linear infinite}
+
+/* ── GCAL SECTION ── */
+.gcal-section{border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:14px}
+.gcal-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;color:var(--accent3);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.gcal-status-box{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border-radius:9px;margin-bottom:10px}
+.gcal-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.gcal-dot.connected{background:var(--accent3)}
+.gcal-dot.disconnected{background:var(--muted)}
+.gcal-info{flex:1;font-size:.75rem}
+.gcal-info strong{font-family:'Syne',sans-serif;font-weight:700;display:block;font-size:.8rem}
+.gcal-info small{color:var(--muted)}
+.gcal-ics-zone{border:2px dashed var(--border);border-radius:11px;padding:16px;text-align:center;cursor:pointer;position:relative;transition:border-color .2s}
+.gcal-ics-zone:hover{border-color:var(--accent3)}
+.gcal-ics-zone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.gcal-ics-text{font-size:.75rem;color:var(--muted);margin-top:4px}
+.gcal-url-row{display:flex;gap:8px;margin-top:10px}
+.gcal-url-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px 11px;color:var(--text);font-family:'DM Mono',monospace;font-size:.75rem}
+.gcal-url-input:focus{outline:none;border-color:var(--accent3)}
+.gcal-url-btn{background:var(--accent3);color:#0e0e14;border:none;border-radius:9px;padding:8px 14px;font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;cursor:pointer;white-space:nowrap}
+.gcal-events-list{max-height:160px;overflow-y:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.gcal-event-row{background:var(--surface2);border-radius:8px;padding:8px 11px;display:flex;align-items:center;gap:10px;font-size:.73rem}
+.gcal-event-row .gce-dot{width:7px;height:7px;border-radius:50%;background:#1a73e8;flex-shrink:0}
+.gcal-event-info{flex:1;min-width:0}
+.gcal-event-info strong{display:block;font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcal-event-info small{color:var(--muted)}
+.gcal-event-add{background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:3px 8px;font-size:.65rem;cursor:pointer;transition:all .15s}
+.gcal-event-add:hover{border-color:var(--accent3);color:var(--accent3)}
+
+/* ── NOTIF MODAL ── */
+.notif-section{margin-bottom:16px}
+.notif-section-title{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.notif-section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.nperm-box{border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:13px;display:flex;align-items:center;gap:12px}
+.nperm-icon{font-size:1.7rem;flex-shrink:0}
+.nperm-text strong{font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;display:block;margin-bottom:2px}
+.nperm-text small{font-size:.68rem;color:var(--muted)}
+.nperm-status{font-size:.65rem;padding:3px 8px;border-radius:20px;font-family:'Syne',sans-serif;font-weight:700;margin-left:auto;flex-shrink:0}
+.status-granted{background:rgba(106,247,201,.15);color:var(--accent3);border:1px solid rgba(106,247,201,.3)}
+.status-denied{background:rgba(247,106,106,.15);color:var(--danger);border:1px solid rgba(247,106,106,.3)}
+.status-default{background:rgba(124,106,247,.15);color:var(--accent);border:1px solid rgba(124,106,247,.3)}
+.ntoggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.ntoggle-row:last-child{border-bottom:none}
+.ntoggle-info strong{font-size:.82rem;display:block;margin-bottom:1px}
+.ntoggle-info small{font-size:.68rem;color:var(--muted)}
+.toggle{position:relative;width:38px;height:21px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:11px;cursor:pointer;transition:.3s}
+.toggle-slider::before{content:'';position:absolute;left:3px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:.3s}
+.toggle input:checked+.toggle-slider{background:var(--accent)}
+.toggle input:checked+.toggle-slider::before{transform:translateX(17px);background:#fff}
+.advance-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.advance-btn{padding:6px 3px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--muted);font-family:'DM Mono',monospace;font-size:.73rem;cursor:pointer;transition:all .15s;text-align:center}
+.advance-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.upcoming-list{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto}
+.upcoming-item{background:var(--surface2);border-radius:8px;padding:8px 11px;display:flex;align-items:center;gap:9px;border-left:3px solid var(--accent);font-size:.73rem}
+.up-time{font-family:'Syne',sans-serif;font-weight:700;font-size:.7rem;color:var(--accent);min-width:40px}
+.up-countdown{margin-left:auto;font-size:.67rem;color:var(--accent2);font-family:'Syne',sans-serif;font-weight:700}
+.upcoming-empty{text-align:center;color:var(--muted);font-size:.76rem;padding:16px}
+
+/* ── SMART TASK CONFIG ── */
+.smart-tasks-list{display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;margin-top:8px}
+.smart-task-cfg{background:var(--surface2);border-radius:9px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:.75rem;border-left:3px solid var(--accent)}
+.smart-task-cfg .stc-info{flex:1}
+.smart-task-cfg .stc-info strong{font-family:'Syne',sans-serif;font-weight:700;display:block;font-size:.78rem}
+.smart-task-cfg .stc-info small{color:var(--muted);font-size:.65rem}
+.stc-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem}
+.add-smart-row{display:flex;gap:8px;margin-top:10px}
+.add-smart-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-family:'DM Mono',monospace;font-size:.78rem}
+.add-smart-input:focus{outline:none;border-color:var(--accent)}
+.add-smart-btn{background:var(--accent);border:none;color:#fff;border-radius:8px;padding:8px 14px;font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;cursor:pointer}
+
+/* ── BADGES ── */
+.notif-badge{position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;font-size:.5rem;font-family:'Syne',sans-serif;font-weight:800;width:14px;height:14px;border-radius:50%;display:none;align-items:center;justify-content:center;border:2px solid var(--surface);animation:pulse-badge .8s ease infinite alternate}
+.notif-badge.show{display:flex}
+@keyframes pulse-badge{from{transform:scale(1)}to{transform:scale(1.15)}}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:calc(26px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(70px);background:var(--surface2);border:1px solid var(--border);padding:10px 16px;border-radius:11px;font-size:.8rem;transition:transform .3s;z-index:4000;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:var(--accent3);color:var(--accent3)}
+.toast.error{border-color:var(--danger);color:var(--danger)}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:calc(22px + var(--safe-bottom));right:18px;z-index:200;width:52px;height:52px;border-radius:17px;background:linear-gradient(135deg,var(--accent),#9381ff);border:none;color:#fff;font-size:1.3rem;cursor:pointer;box-shadow:0 4px 18px rgba(124,106,247,.5);display:flex;align-items:center;justify-content:center;transition:transform .2s}
+.fab:active{transform:scale(.93)}
+
+/* ── INSTALL ── */
+#installBanner{position:fixed;bottom:0;left:0;right:0;z-index:800;background:var(--surface);border-top:1px solid var(--accent);padding:14px 18px calc(14px + var(--safe-bottom));display:none;align-items:center;gap:12px;box-shadow:0 -6px 28px rgba(124,106,247,.2);animation:slideUp .4s ease}
+#installBanner.show{display:flex}
+.install-text strong{font-family:'Syne',sans-serif;font-weight:700;display:block;font-size:.88rem}
+.install-text small{font-size:.7rem;color:var(--muted)}
+.inst-btn{padding:8px 14px;border-radius:9px;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:.78rem;cursor:pointer;white-space:nowrap}
+.inst-primary{background:var(--accent);color:#fff}
+.inst-dismiss{background:none;color:var(--muted);font-size:.7rem}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">⬡ AulaGrid</div>
+  <div class="splash-sub">Agenda Inteligente</div>
+  <div class="splash-spin"></div>
+</div>
+
+<!-- OFFLINE -->
+<div id="offlineBanner">📡 Sem conexão — funcionando offline</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">⬡ AulaGrid</div>
+  <div class="header-actions">
+    <button class="btn-icon" id="notifBellBtn" onclick="openNotifModal()" title="Notificações">🔔<span class="notif-badge" id="notifBadge"></span></button>
+    <button class="btn-icon" onclick="openAIModal()" title="Importar IA">🤖</button>
+    <button class="btn-icon" onclick="openGCalModal()" title="Google Calendar">📅</button>
+    <button class="btn-icon" onclick="openAddModal()" title="Adicionar">＋</button>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchView('calendar')">📆 Calendário</button>
+  <button class="tab-btn" onclick="switchView('tasks')">✅ Tarefas</button>
+</div>
+
+<!-- CALENDAR VIEW -->
+<div class="view active" id="viewCalendar">
+  <div class="week-nav">
+    <button class="nav-btn" onclick="changeWeek(-1)">‹</button>
+    <div class="week-label" id="weekLabel"></div>
+    <button class="nav-btn" onclick="changeWeek(1)">›</button>
+  </div>
+  <div class="grid-wrapper">
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </div>
+</div>
+
+<!-- TASKS VIEW -->
+<div class="view" id="viewTasks">
+  <div class="tasks-wrapper">
+    <div class="tasks-header">
+      <div class="tasks-title">Minhas Tarefas</div>
+      <button class="tasks-add-btn" onclick="openTaskModal()">＋</button>
+    </div>
+    <div id="tasksList"></div>
+  </div>
+</div>
+
+<button class="fab" onclick="fabAction()">＋</button>
+
+<!-- ═══════ SMART NOTIF PANEL ═══════ -->
+<div id="smartNotifPanel">
+  <div class="snp-icon" id="snpIcon">🔔</div>
+  <div class="snp-title" id="snpTitle"></div>
+  <div class="snp-body" id="snpBody"></div>
+  <div class="snp-timer" id="snpTimer"></div>
+  <div class="snp-actions" id="snpActions"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- INSTALL BANNER -->
+<div id="installBanner">
+  <div style="font-size:1.8rem;flex-shrink:0">📲</div>
+  <div class="install-text" style="flex:1"><strong>Instalar AulaGrid</strong><small>Use como app nativo no celular</small></div>
+  <div style="display:flex;flex-direction:column;gap:5px">
+    <button class="inst-btn inst-primary" onclick="triggerInstall()">Instalar</button>
+    <button class="inst-btn inst-dismiss" onclick="dismissInstall()">Agora não</button>
+  </div>
+</div>
+
+<!-- ═══════ MODALS ═══════ -->
+
+<!-- ADD CLASS MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Nova Aula</div>
+    <div class="form-group"><label class="form-label">Disciplina</label><input class="form-input" id="fSubject" placeholder="Ex: Matemática"/></div>
+    <div class="form-group"><label class="form-label">Professor</label><input class="form-input" id="fTeacher" placeholder="Ex: Prof. Silva"/></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Dia</label><select class="form-input" id="fDay"><option value="0">Segunda</option><option value="1">Terça</option><option value="2">Quarta</option><option value="3">Quinta</option><option value="4">Sexta</option></select></div>
+      <div class="form-group"><label class="form-label">Sala</label><input class="form-input" id="fRoom" placeholder="A-203"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Início</label><input class="form-input" type="time" id="fStart" value="08:00"/></div>
+      <div class="form-group"><label class="form-label">Fim</label><input class="form-input" type="time" id="fEnd" value="09:40"/></div>
+    </div>
+    <div class="form-group"><label class="form-label">Cor</label><div class="color-picker" id="colorPicker"></div></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal('addModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveClass()">Salvar Aula</button>
+    </div>
+  </div>
+</div>
+
+<!-- TASK MODAL -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Nova Tarefa</div>
+    <div class="form-group"><label class="form-label">Título</label><input class="form-input" id="tTitle" placeholder="Ex: Estudar capítulo 5"/></div>
+    <div class="form-group"><label class="form-label">Descrição</label><input class="form-input" id="tDesc" placeholder="Detalhes opcionais"/></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Data</label><input class="form-input" type="date" id="tDate"/></div>
+      <div class="form-group"><label class="form-label">Hora</label><input class="form-input" type="time" id="tTime" value="08:00"/></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tipo de notificação</label>
+      <select class="form-input" id="tNotifType">
+        <option value="none">Sem notificação</option>
+        <option value="simple">Alerta simples</option>
+        <option value="smart" selected>Notificação inteligente (aguarda resposta)</option>
+      </select>
+    </div>
+    <div class="form-group" id="tSmartTimeoutGroup">
+      <label class="form-label">Tempo para resposta (segundos)</label>
+      <select class="form-input" id="tSmartTimeout">
+        <option value="15" selected>15 segundos</option>
+        <option value="30">30 segundos</option>
+        <option value="60">60 segundos</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Categoria</label>
+      <select class="form-input" id="tCategory">
+        <option value="geral">Geral</option>
+        <option value="rotina">Rotina matinal</option>
+        <option value="estudo">Estudo</option>
+        <option value="pessoal">Pessoal</option>
+        <option value="saude">Saúde</option>
+      </select>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal('taskModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveTask()">Salvar Tarefa</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI MODAL -->
+<div class="modal-overlay" id="aiModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🤖 Importar com IA</div>
+    <div class="ai-section">
+      <div class="ai-section-title">✦ Descreva ou envie seu horário</div>
+      <div class="ai-tabs">
+        <button class="ai-tab active" id="tabText" onclick="switchAITab('text')">📝 Texto</button>
+        <button class="ai-tab" id="tabImg" onclick="switchAITab('image')">🖼️ Imagem</button>
+      </div>
+      <div id="aiTextPanel"><textarea class="text-area" id="aiTextInput" placeholder="Ex: Segunda 08h-10h Matemática Prof. João sala A1&#10;Terça 10h-12h Física Prof. Ana sala B2..."></textarea></div>
+      <div id="aiImagePanel" style="display:none">
+        <div class="upload-zone">
+          <input type="file" accept="image/*" onchange="previewAIImage(event)"/>
+          <div style="font-size:1.6rem;margin-bottom:6px">📷</div>
+          <div style="font-size:.75rem;color:var(--muted)">Toque para selecionar imagem do horário</div>
+          <img class="upload-preview" id="aiPreview"/>
+        </div>
+      </div>
+      <div class="ai-status" id="aiStatus"><div class="spinner"></div><span id="aiStatusText">Analisando...</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal('aiModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="processAI()">Importar com IA →</button>
+    </div>
+  </div>
+</div>
+
+<!-- GCAL MODAL -->
+<div class="modal-overlay" id="gcalModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📅 Google Calendar</div>
+    <div class="gcal-section">
+      <div class="gcal-title">📡 Status da conexão</div>
+      <div class="gcal-status-box">
+        <div class="gcal-dot" id="gcalDot"></div>
+        <div class="gcal-info"><strong id="gcalStatusTitle">Não conectado</strong><small id="gcalStatusDesc">Importe seu calendário abaixo</small></div>
+      </div>
+      <div style="font-size:.72rem;color:var(--muted);margin-bottom:10px">📁 Importe um arquivo <strong>.ics</strong> exportado do Google Calendar</div>
+      <div class="gcal-ics-zone" id="gcalDropZone">
+        <input type="file" accept=".ics,.ical" id="gcalFile" onchange="loadICS(event)"/>
+        <div style="font-size:1.5rem;margin-bottom:5px">📂</div>
+        <div style="font-size:.78rem;font-family:'Syne',sans-serif;font-weight:700">Arraste ou toque para selecionar</div>
+        <div class="gcal-ics-text">Arquivo .ics do Google Calendar</div>
+      </div>
+      <div style="margin:12px 0;text-align:center;font-size:.7rem;color:var(--muted)">— ou cole o link público do calendário —</div>
+      <div class="gcal-url-row">
+        <input class="gcal-url-input" id="gcalUrl" placeholder="https://calendar.google.com/calendar/ical/..."/>
+        <button class="gcal-url-btn" onclick="loadGCalUrl()">Importar</button>
+      </div>
+    </div>
+    <div id="gcalEventsSection" style="display:none">
+      <div class="gcal-title" style="margin-bottom:8px">📋 Eventos encontrados</div>
+      <div class="gcal-events-list" id="gcalEventsList"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-secondary" style="flex:1" onclick="addAllGCalEvents()">Adicionar todos</button>
+        <button class="btn btn-primary" style="flex:1" onclick="closeModal('gcalModal')">Fechar</button>
+      </div>
+    </div>
+    <div class="btn-row" id="gcalCloseRow">
+      <button class="btn btn-primary" onclick="closeModal('gcalModal')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIF MODAL -->
+<div class="modal-overlay" id="notifModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🔔 Notificações</div>
+    <div class="nperm-box">
+      <div class="nperm-icon" id="npermIcon">🔔</div>
+      <div class="nperm-text"><strong id="npermTitle">Ativar notificações</strong><small id="npermDesc">Receba alertas antes das suas aulas</small></div>
+      <div id="npermStatus" class="nperm-status status-default">—</div>
+    </div>
+    <button class="btn btn-primary" id="npermBtn" onclick="requestPermission()" style="margin-bottom:16px">Permitir notificações</button>
+
+    <div class="notif-section">
+      <div class="notif-section-title">Geral</div>
+      <div class="ntoggle-row"><div class="ntoggle-info"><strong>Alertas de aulas</strong><small>Notifica antes de cada aula</small></div><label class="toggle"><input type="checkbox" id="toggleAlerts" onchange="saveNotifSettings()"/><span class="toggle-slider"></span></label></div>
+      <div class="ntoggle-row"><div class="ntoggle-info"><strong>Alerta no app</strong><small>Banner visual dentro do app</small></div><label class="toggle"><input type="checkbox" id="toggleInApp" onchange="saveNotifSettings()" checked/><span class="toggle-slider"></span></label></div>
+      <div class="ntoggle-row" style="border-bottom:none;flex-direction:column;align-items:flex-start;gap:8px">
+        <div class="ntoggle-info"><strong>Avisar com antecedência</strong><small>Minutos antes da aula</small></div>
+        <div class="advance-grid" id="advanceGrid"></div>
+      </div>
+    </div>
+
+    <div class="notif-section">
+      <div class="notif-section-title">Notificações inteligentes de tarefas</div>
+      <div style="font-size:.73rem;color:var(--muted);margin-bottom:10px;line-height:1.5">
+        Quando uma tarefa for notificada, o app aguarda sua resposta. Se não houver resposta em X segundos, a tarefa é marcada como <strong style="color:var(--danger)">não concluída</strong> e reagendada para a próxima vez.
+      </div>
+      <div class="ntoggle-row"><div class="ntoggle-info"><strong>Notificações inteligentes</strong><small>Aguarda sua resposta</small></div><label class="toggle"><input type="checkbox" id="toggleSmart" onchange="saveNotifSettings()" checked/><span class="toggle-slider"></span></label></div>
+      <div class="ntoggle-row" style="border-bottom:none;flex-direction:column;align-items:flex-start;gap:8px">
+        <div class="ntoggle-info"><strong>Tempo padrão de resposta</strong><small>Segundos antes de marcar como perdida</small></div>
+        <div class="advance-grid" id="smartTimeGrid"></div>
+      </div>
+    </div>
+
+    <div class="notif-section">
+      <div class="notif-section-title">Próximas aulas hoje</div>
+      <div class="upcoming-list" id="upcomingList"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="testSmartNotif()" style="flex:1">Testar notif. 🧪</button>
+      <button class="btn btn-primary" onclick="closeModal('notifModal')" style="flex:1">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// SERVICE WORKER
+// ══════════════════════════════════════════════════════
+// ── Service Worker Registration ──────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('./service-worker.js', { scope: './' });
+      console.log('[App] Service Worker registrado:', reg.scope);
+
+      // Verifica se há atualização disponível
+      reg.addEventListener('updatefound', () => {
+        const newWorker = reg.installing;
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            // Nova versão disponível — notifica o usuário
+            showToast('Nova versão disponível! Recarregue o app ↻', '');
+          }
+        });
+      });
+
+      // Recebe mensagens do Service Worker
+      navigator.serviceWorker.addEventListener('message', event => {
+        const { type, action, notifData } = event.data || {};
+        if (type === 'NOTIFICATION_ACTION') {
+          if (action === 'done' && notifData?.taskId) markTaskDone(notifData.taskId);
+          if (action === 'snooze' && notifData?.taskId) snoozeTask(notifData.taskId, 60);
+        }
+        if (type === 'NOTIFICATION_DISMISSED' && notifData?.taskId) {
+          markTaskMissed(notifData.taskId);
+        }
+      });
+
+    } catch (err) {
+      console.warn('[App] Service Worker falhou:', err);
+    }
+  });
+}
+
+// ── Detecta ação de shortcut (URL ?action=...) ────────────
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(location.search);
+  const action = params.get('action');
+  if (action === 'new-class') setTimeout(() => openAddModal(), 800);
+  if (action === 'new-task')  setTimeout(() => { switchView('tasks'); openTaskModal(); }, 800);
+});
+
+// ══════════════════════════════════════════════════════
+// INSTALL PWA
+// ══════════════════════════════════════════════════════
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(!localStorage.getItem('ag_install_dismissed'))setTimeout(()=>document.getElementById('installBanner').classList.add('show'),2500)});
+window.addEventListener('appinstalled',()=>{document.getElementById('installBanner').classList.remove('show');deferredPrompt=null;showToast('App instalado! 🎉','success')});
+function triggerInstall(){if(!deferredPrompt){showToast('Menu do navegador → "Adicionar à tela inicial"','');return;}deferredPrompt.prompt();deferredPrompt.userChoice.then(c=>{if(c.outcome==='accepted')showToast('Instalando...✓','success');deferredPrompt=null;document.getElementById('installBanner').classList.remove('show')})}
+function dismissInstall(){document.getElementById('installBanner').classList.remove('show');localStorage.setItem('ag_install_dismissed','1')}
+
+// ══════════════════════════════════════════════════════
+// OFFLINE
+// ══════════════════════════════════════════════════════
+function updateOnline(){document.getElementById('offlineBanner').classList.toggle('show',!navigator.onLine)}
+window.addEventListener('online',updateOnline);window.addEventListener('offline',updateOnline);
+
+// ══════════════════════════════════════════════════════
+// SPLASH
+// ══════════════════════════════════════════════════════
+window.addEventListener('load',()=>{setTimeout(()=>{const s=document.getElementById('splash');s.classList.add('hide');setTimeout(()=>s.remove(),600)},1000)});
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+const DAYS=['Segunda','Terça','Quarta','Quinta','Sexta'];
+const DSHORT=['Seg','Ter','Qua','Qui','Sex'];
+const HOURS=Array.from({length:14},(_,i)=>i+7);
+const COLOR_HEX=['#5b45d4','#d45b5b','#2db87e','#d4a82d','#2d8bd4','#c46af7'];
+const COLORS=['color-0','color-1','color-2','color-3','color-4','color-5'];
+
+let classes=JSON.parse(localStorage.getItem('ag_classes')||'[]');
+let tasks=JSON.parse(localStorage.getItem('ag_tasks')||'[]');
+let weekOffset=0;
+let selectedColor=0;
+let aiImageB64=null;
+let aiTab='text';
+let gcalParsed=[];
+let currentView='calendar';
+
+function saveClasses(){localStorage.setItem('ag_classes',JSON.stringify(classes))}
+function saveTasks(){localStorage.setItem('ag_tasks',JSON.stringify(tasks))}
+
+// ══════════════════════════════════════════════════════
+// VIEWS
+// ══════════════════════════════════════════════════════
+function switchView(v){
+  currentView=v;
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view'+v.charAt(0).toUpperCase()+v.slice(1)).classList.add('active');
+  document.querySelectorAll('.tab-btn')[v==='calendar'?0:1].classList.add('active');
+  if(v==='tasks') renderTasks();
+  document.querySelector('.fab').textContent='＋';
+}
+function fabAction(){
+  if(currentView==='tasks') openTaskModal();
+  else openAddModal();
+}
+
+// ══════════════════════════════════════════════════════
+// DATE
+// ══════════════════════════════════════════════════════
+function weekDays(off=0){
+  const now=new Date(),day=now.getDay()||7,mon=new Date(now);
+  mon.setDate(now.getDate()-day+1+off*7);mon.setHours(0,0,0,0);
+  return Array.from({length:5},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
+}
+function isToday(d){const t=new Date();return d.getDate()===t.getDate()&&d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear()}
+function changeWeek(dir){weekOffset+=dir;renderGrid()}
+function todayDayIdx(){const d=new Date().getDay();return d===0?-1:d-1}
+
+// ══════════════════════════════════════════════════════
+// CALENDAR RENDER
+// ══════════════════════════════════════════════════════
+function renderGrid(){
+  const days=weekDays(weekOffset);
+  const months=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  document.getElementById('weekLabel').textContent=`${days[0].getDate()} – ${days[4].getDate()} ${months[days[4].getMonth()]}`;
+  const grid=document.getElementById('calendarGrid');
+  grid.innerHTML='';
+  grid.appendChild(Object.assign(document.createElement('div'),{className:'time-col-hdr'}));
+  days.forEach((d,i)=>{
+    const h=document.createElement('div');
+    h.className='day-header'+(isToday(d)?' today':'');
+    h.innerHTML=`${DSHORT[i]}<span class="dn">${d.getDate()}</span>`;
+    grid.appendChild(h);
+  });
+  const cols=DAYS.map((_,di)=>{
+    const cc=document.createElement('div');
+    cc.dataset.dayCol=di;
+    cc.style.cssText=`grid-column:${di+2};grid-row:2/${HOURS.length+2};position:relative;border-right:1px solid var(--border)`;
+    cc.addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('[data-day-col]').forEach(c=>c.style.background='');cc.style.background='rgba(124,106,247,.06)'});
+    cc.addEventListener('dragleave',()=>cc.style.background='');
+    cc.addEventListener('drop',e=>handleDrop(cc,e,di));
+    cc.addEventListener('touchmove',e=>handleTouchMove(e,cc,di),{passive:false});
+    cc.addEventListener('touchend',e=>handleTouchEnd(e,cc,di));
+    return cc;
+  });
+  HOURS.forEach((h,hi)=>{
+    const lbl=document.createElement('div');
+    lbl.className='time-label';lbl.textContent=`${h}:00`;
+    lbl.style.gridRow=hi+2;lbl.style.gridColumn=1;
+    grid.appendChild(lbl);
+    DAYS.forEach((_,di)=>{
+      const ln=document.createElement('div');
+      ln.className='hour-line';
+      ln.style.cssText=`grid-row:${hi+2};grid-column:${di+2};border-right:1px solid var(--border)`;
+      const half=document.createElement('div');half.className='half-line';
+      ln.appendChild(half);grid.appendChild(ln);
+    });
+  });
+  cols.forEach(cc=>grid.appendChild(cc));
+  classes.forEach(cls=>{
+    const [sh,sm]=cls.start.split(':').map(Number);
+    const [eh,em]=cls.end.split(':').map(Number);
+    const topPx=(sh-7+sm/60)*54;
+    const hPx=Math.max(((eh+em/60)-(sh+sm/60))*54-3,24);
+    const card=document.createElement('div');
+    card.className=`class-card ${cls.gcal?'color-gcal':(COLORS[cls.color||0])}`;
+    card.dataset.id=cls.id;
+    card.style.top=topPx+'px';card.style.height=hPx+'px';
+    card.innerHTML=`<div class="card-subject">${cls.subject}</div><div class="card-info">${cls.start}–${cls.end}${cls.room?' · '+cls.room:''}${cls.teacher?'<br>'+cls.teacher:''}</div>${cls.gcal?`<div class="card-gcal">📅 Google Calendar</div>`:''}<button class="card-del" onclick="deleteClass('${cls.id}');event.stopPropagation()">✕</button>`;
+    card.setAttribute('draggable','true');
+    card.addEventListener('dragstart',e=>startDrag(e,cls.id));
+    card.addEventListener('touchstart',e=>startTouch(e,card,cls.id),{passive:false});
+    if(cls.day>=0&&cls.day<cols.length)cols[cls.day].appendChild(card);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// DRAG & DROP
+// ══════════════════════════════════════════════════════
+let dragId=null;
+function startDrag(e,id){dragId=id;e.dataTransfer.effectAllowed='move';setTimeout(()=>e.target.classList.add('dragging'),0)}
+function handleDrop(col,e,di){
+  e.preventDefault();document.querySelectorAll('[data-day-col]').forEach(c=>c.style.background='');
+  if(!dragId)return;
+  const rect=col.getBoundingClientRect();
+  snapMove(dragId,di,e.clientY-rect.top);
+  dragId=null;document.querySelectorAll('.class-card').forEach(c=>c.classList.remove('dragging'));
+}
+let tDragId=null,tClone=null,tOffY=0;
+function startTouch(e,card,id){
+  if(e.target.classList.contains('card-del'))return;
+  tDragId=id;const t=e.touches[0],r=card.getBoundingClientRect();tOffY=t.clientY-r.top;
+  tClone=card.cloneNode(true);
+  tClone.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:9999;opacity:.85;pointer-events:none;transform:scale(1.05)`;
+  tClone.classList.add('dragging');document.body.appendChild(tClone);card.style.opacity='.3';e.preventDefault();
+}
+function handleTouchMove(e,col,di){
+  if(!tDragId)return;e.preventDefault();const t=e.touches[0],r=col.getBoundingClientRect();
+  if(tClone){tClone.style.top=(t.clientY-tOffY)+'px';tClone.style.left=r.left+'px';tClone.style.width=r.width+'px'}
+}
+function handleTouchEnd(e,col,di){
+  if(!tDragId)return;const t=e.changedTouches[0],r=col.getBoundingClientRect();
+  if(tClone){tClone.remove();tClone=null}
+  document.querySelectorAll('.class-card').forEach(c=>c.style.opacity='');
+  snapMove(tDragId,di,t.clientY-r.top);tDragId=null;
+}
+function snapMove(id,di,yPx){
+  const hf=7+yPx/54,nh=Math.max(7,Math.min(20,Math.floor(hf))),nm=Math.round((hf-Math.floor(hf))*60/15)*15;
+  const cls=classes.find(c=>c.id===id);if(!cls)return;
+  const [sh,sm]=cls.start.split(':').map(Number),[eh,em]=cls.end.split(':').map(Number);
+  const dur=(eh+em/60)-(sh+sm/60);const sf=nh+nm/60,ef=sf+dur;
+  const endH=Math.floor(ef),endM=Math.round((ef-endH)*60);
+  cls.day=di;cls.start=`${String(nh).padStart(2,'0')}:${String(nm).padStart(2,'0')}`;
+  cls.end=`${String(endH).padStart(2,'0')}:${String(Math.min(endM,59)).padStart(2,'0')}`;
+  saveClasses();renderGrid();scheduleAll();updateBadge();
+  showToast(`Movido para ${DAYS[di]}`,'success');
+}
+
+// ══════════════════════════════════════════════════════
+// CLASS CRUD
+// ══════════════════════════════════════════════════════
+function openAddModal(){
+  ['fSubject','fTeacher','fRoom'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('fStart').value='08:00';document.getElementById('fEnd').value='09:40';
+  document.getElementById('addModal').classList.add('open');
+}
+function saveClass(){
+  const sub=document.getElementById('fSubject').value.trim();
+  if(!sub){showToast('Informe a disciplina','error');return}
+  classes.push({id:Date.now()+'',subject:sub,teacher:document.getElementById('fTeacher').value.trim(),room:document.getElementById('fRoom').value.trim(),day:+document.getElementById('fDay').value,start:document.getElementById('fStart').value,end:document.getElementById('fEnd').value,color:selectedColor});
+  saveClasses();closeModal('addModal');renderGrid();scheduleAll();updateBadge();showToast('Aula adicionada!','success');
+}
+function deleteClass(id){classes=classes.filter(c=>c.id!==id);saveClasses();renderGrid();updateBadge();showToast('Aula removida')}
+
+// ══════════════════════════════════════════════════════
+// COLOR PICKER
+// ══════════════════════════════════════════════════════
+function buildColorPicker(){
+  const cp=document.getElementById('colorPicker');cp.innerHTML='';
+  COLOR_HEX.forEach((hex,i)=>{
+    const d=document.createElement('div');
+    d.className='cdot'+(i===selectedColor?' selected':'');d.style.background=hex;
+    d.onclick=()=>{selectedColor=i;buildColorPicker()};cp.appendChild(d);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// TASKS
+// ══════════════════════════════════════════════════════
+function openTaskModal(){
+  ['tTitle','tDesc'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('tDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('tTime').value='08:00';
+  document.getElementById('tNotifType').value='smart';
+  document.getElementById('tCategory').value='geral';
+  document.getElementById('tSmartTimeout').value='15';
+  updateSmartTimeoutVisibility();
+  document.getElementById('taskModal').classList.add('open');
+}
+function updateSmartTimeoutVisibility(){
+  document.getElementById('tSmartTimeoutGroup').style.display=document.getElementById('tNotifType').value==='smart'?'':'none';
+}
+document.getElementById('tNotifType').addEventListener('change',updateSmartTimeoutVisibility);
+
+function saveTask(){
+  const title=document.getElementById('tTitle').value.trim();
+  if(!title){showToast('Informe o título','error');return}
+  const task={
+    id:Date.now()+'',title,desc:document.getElementById('tDesc').value.trim(),
+    date:document.getElementById('tDate').value,time:document.getElementById('tTime').value,
+    notifType:document.getElementById('tNotifType').value,
+    smartTimeout:+document.getElementById('tSmartTimeout').value,
+    category:document.getElementById('tCategory').value,
+    status:'pending',missCount:0,createdAt:Date.now()
+  };
+  tasks.push(task);saveTasks();closeModal('taskModal');renderTasks();scheduleAll();updateBadge();
+  showToast('Tarefa criada!','success');
+}
+
+function deleteTask(id){tasks=tasks.filter(t=>t.id!==id);saveTasks();renderTasks();updateBadge()}
+
+function toggleTask(id){
+  const t=tasks.find(t=>t.id===id);if(!t)return;
+  t.status=t.status==='done'?'pending':'done';
+  saveTasks();renderTasks();updateBadge();
+}
+
+function renderTasks(){
+  const el=document.getElementById('tasksList');
+  if(!tasks.length){el.innerHTML='<div class="empty-tasks"><div>✅</div>Nenhuma tarefa ainda.<br>Toque em + para adicionar.</div>';return}
+  const now=new Date();
+  const groups={overdue:[],today:[],upcoming:[],done:[]};
+  tasks.forEach(t=>{
+    if(t.status==='done'){groups.done.push(t);return}
+    const td=new Date(t.date+'T'+t.time);
+    const diffDays=Math.floor((new Date(t.date)-new Date(now.toDateString()))/86400000);
+    if(td<now&&t.status!=='done') groups.overdue.push(t);
+    else if(diffDays===0) groups.today.push(t);
+    else groups.upcoming.push(t);
+  });
+  const labels={overdue:'⚠️ Atrasadas',today:'📅 Hoje',upcoming:'📆 Próximas',done:'✅ Concluídas'};
+  el.innerHTML='';
+  ['overdue','today','upcoming','done'].forEach(gk=>{
+    if(!groups[gk].length)return;
+    const grp=document.createElement('div');grp.className='task-group';
+    grp.innerHTML=`<div class="task-group-label">${labels[gk]}</div>`;
+    groups[gk].forEach(t=>{
+      const done=t.status==='done',missed=t.status==='missed';
+      const row=document.createElement('div');row.className='task-item';
+      const notifIcon=t.notifType==='smart'?'🧠':t.notifType==='simple'?'🔔':'—';
+      let statusHtml='';
+      if(t.waitingResponse){statusHtml=`<div class="task-notif-status"><div class="notif-dot waiting"></div><span style="color:var(--accent2);font-size:.65rem">Aguardando resposta (${t._remainingSeconds||t.smartTimeout}s)...</span></div>`}
+      else if(missed){statusHtml=`<div class="task-notif-status"><div class="notif-dot missed-dot"></div><span style="color:var(--danger);font-size:.65rem">Não respondida — reagendada</span></div>`}
+      else if(done){statusHtml=`<div class="task-notif-status"><div class="notif-dot done-dot"></div><span style="color:var(--accent3);font-size:.65rem">Concluída</span></div>`}
+      row.innerHTML=`
+        <div class="task-check ${done?'done':missed?'missed':''}" onclick="toggleTask('${t.id}')"></div>
+        <div class="task-body">
+          <div class="task-title ${done?'done-text':''}">${t.title}</div>
+          <div class="task-meta">
+            <span>${t.date} ${t.time}</span>
+            <span class="task-tag">${t.category}</span>
+            <span class="task-tag smart">${notifIcon} ${t.notifType==='smart'?'Inteligente':t.notifType==='simple'?'Simples':'Sem notif'}</span>
+            ${t.gcal?'<span class="task-tag gcal">📅 GCal</span>':''}
+          </div>
+          ${t.desc?`<div style="font-size:.7rem;color:var(--muted);margin-top:3px">${t.desc}</div>`:''}
+          ${statusHtml}
+        </div>
+        <button class="task-del-btn" onclick="deleteTask('${t.id}')">✕</button>`;
+      grp.appendChild(row);
+    });
+    el.appendChild(grp);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// GOOGLE CALENDAR / ICS IMPORT
+// ══════════════════════════════════════════════════════
+function openGCalModal(){
+  updateGCalStatus();
+  document.getElementById('gcalModal').classList.add('open');
+}
+function updateGCalStatus(){
+  const imported=classes.filter(c=>c.gcal).length;
+  const dot=document.getElementById('gcalDot');
+  const title=document.getElementById('gcalStatusTitle');
+  const desc=document.getElementById('gcalStatusDesc');
+  if(imported>0){dot.className='gcal-dot connected';title.textContent=`${imported} evento(s) importado(s)`;desc.textContent='Google Calendar conectado'}
+  else{dot.className='gcal-dot disconnected';title.textContent='Não conectado';desc.textContent='Importe seu calendário abaixo'}
+}
+
+function loadICS(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>parseICS(ev.target.result);
+  reader.readAsText(file);
+}
+
+async function loadGCalUrl(){
+  const url=document.getElementById('gcalUrl').value.trim();
+  if(!url){showToast('Cole a URL do calendário','error');return}
+  showToast('Baixando calendário...','');
+  try{
+    const proxy='https://api.allorigins.win/get?url='+encodeURIComponent(url);
+    const res=await fetch(proxy);const data=await res.json();
+    parseICS(data.contents);
+  }catch(e){showToast('Erro ao buscar URL. Tente o arquivo .ics','error')}
+}
+
+function parseICS(text){
+  gcalParsed=[];
+  const events=text.split('BEGIN:VEVENT');
+  events.slice(1).forEach(ev=>{
+    const get=(k)=>{const m=ev.match(new RegExp(k+'[^:]*:([^\\r\\n]+)'));return m?m[1].trim():''};
+    const summary=get('SUMMARY');const dtstart=get('DTSTART');const dtend=get('DTEND');
+    const location=get('LOCATION');const description=get('DESCRIPTION');
+    if(!summary||!dtstart)return;
+    const parseDate=s=>{
+      if(s.length>=15){return new Date(s.replace(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2}).*/,'$1-$2-$3T$4:$5:$6'))}
+      return new Date(s.replace(/(\d{4})(\d{2})(\d{2})/,'$1-$2-$3'));
+    };
+    const start=parseDate(dtstart),end=dtend?parseDate(dtend):new Date(start.getTime()+3600000);
+    if(isNaN(start))return;
+    const dow=start.getDay();
+    const dayIdx=dow===0||dow===6?null:dow-1;
+    if(dayIdx===null)return;
+    const fmt=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    gcalParsed.push({id:'gcal_'+Date.now()+'_'+Math.random().toString(36).slice(2),subject:summary,room:location||'',start:fmt(start),end:fmt(end),day:dayIdx,color:4,gcal:true,gcalDate:start.toISOString()});
+  });
+  if(!gcalParsed.length){showToast('Nenhum evento encontrado no arquivo','error');return}
+  showGCalEvents();
+}
+
+function showGCalEvents(){
+  const list=document.getElementById('gcalEventsList');
+  list.innerHTML='';
+  gcalParsed.forEach((ev,i)=>{
+    const row=document.createElement('div');row.className='gcal-event-row';
+    row.innerHTML=`<div class="gce-dot"></div><div class="gcal-event-info"><strong>${ev.subject}</strong><small>${DAYS[ev.day]} ${ev.start}–${ev.end}${ev.room?' · '+ev.room:''}</small></div><button class="gcal-event-add" onclick="addGCalEvent(${i})">Adicionar</button>`;
+    list.appendChild(row);
+  });
+  document.getElementById('gcalEventsSection').style.display='';
+  document.getElementById('gcalCloseRow').style.display='none';
+  showToast(`${gcalParsed.length} evento(s) encontrado(s)`,'success');
+}
+
+function addGCalEvent(i){
+  const ev=gcalParsed[i];
+  if(!classes.find(c=>c.id===ev.id)){classes.push(ev);saveClasses();renderGrid();updateGCalStatus();showToast('Evento adicionado!','success')}
+  else showToast('Evento já adicionado','');
+}
+
+function addAllGCalEvents(){
+  let added=0;
+  gcalParsed.forEach(ev=>{if(!classes.find(c=>c.id===ev.id)){classes.push(ev);added++}});
+  saveClasses();renderGrid();updateGCalStatus();closeModal('gcalModal');
+  showToast(`${added} evento(s) adicionado(s)!`,'success');
+}
+
+// ══════════════════════════════════════════════════════
+// AI IMPORT
+// ══════════════════════════════════════════════════════
+function openAIModal(){document.getElementById('aiModal').classList.add('open')}
+function switchAITab(t){
+  aiTab=t;
+  document.getElementById('aiTextPanel').style.display=t==='text'?'':'none';
+  document.getElementById('aiImagePanel').style.display=t==='image'?'':'none';
+  document.getElementById('tabText').classList.toggle('active',t==='text');
+  document.getElementById('tabImg').classList.toggle('active',t==='image');
+}
+function previewAIImage(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=ev=>{const p=document.getElementById('aiPreview');p.src=ev.target.result;p.style.display='block';aiImageB64=ev.target.result.split(',')[1]};r.readAsDataURL(f);
+}
+async function processAI(){
+  const st=document.getElementById('aiStatus'),stxt=document.getElementById('aiStatusText');
+  st.classList.add('show');stxt.textContent='Analisando...';
+  const sys=`Extraia aulas de um horário escolar. Retorne APENAS JSON sem markdown:\n[{"subject":"Nome","teacher":"Prof","room":"Sala","day":0,"start":"08:00","end":"09:40","color":0}]\nday:0=Seg,1=Ter,2=Qua,3=Qui,4=Sex. Se nada, retorne [].`;
+  let msgs;
+  if(aiTab==='text'){
+    const txt=document.getElementById('aiTextInput').value.trim();
+    if(!txt){st.classList.remove('show');showToast('Digite o horário','error');return}
+    msgs=[{role:'user',content:'Horário:\n'+txt}];
+  }else{
+    if(!aiImageB64){st.classList.remove('show');showToast('Selecione imagem','error');return}
+    msgs=[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:aiImageB64}},{type:'text',text:'Extraia as aulas desta imagem de horário escolar.'}]}];
+  }
+  try{
+    stxt.textContent='IA processando...';
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sys,messages:msgs})});
+    const data=await res.json();
+    const txt=data.content?.map(b=>b.text||'').join('')||'';
+    const parsed=JSON.parse(txt.replace(/```json|```/g,'').trim());
+    if(!Array.isArray(parsed)||!parsed.length){showToast('Nenhuma aula encontrada','error');st.classList.remove('show');return}
+    parsed.forEach(c=>classes.push({id:Date.now()+'_'+Math.random(),subject:c.subject||'Aula',teacher:c.teacher||'',room:c.room||'',day:Math.max(0,Math.min(4,c.day||0)),start:c.start||'08:00',end:c.end||'09:40',color:c.color||0}));
+    saveClasses();closeModal('aiModal');renderGrid();scheduleAll();updateBadge();
+    showToast(`${parsed.length} aula(s) importadas!`,'success');
+  }catch(e){showToast('Erro ao processar','error')}
+  st.classList.remove('show');
+}
+
+// ══════════════════════════════════════════════════════
+// NOTIFICATION SETTINGS
+// ══════════════════════════════════════════════════════
+const ADVANCE=[5,10,15,30];
+const SMART_TIMEOUTS=[10,15,30,60];
+let NS=JSON.parse(localStorage.getItem('ag_notif')||JSON.stringify({enabled:false,inApp:true,advMin:10,smart:true,smartTimeout:15}));
+let scheduledMap=new Map();
+let activeSmartNotif=null;
+let smartCountdown=null;
+
+function saveNotifSettings(){
+  NS.enabled=document.getElementById('toggleAlerts').checked;
+  NS.inApp=document.getElementById('toggleInApp').checked;
+  NS.smart=document.getElementById('toggleSmart').checked;
+  localStorage.setItem('ag_notif',JSON.stringify(NS));
+  scheduleAll();updateBadge();
+}
+function openNotifModal(){
+  document.getElementById('notifModal').classList.add('open');
+  document.getElementById('toggleAlerts').checked=NS.enabled;
+  document.getElementById('toggleInApp').checked=NS.inApp;
+  document.getElementById('toggleSmart').checked=NS.smart;
+  buildAdvanceGrid();buildSmartTimeGrid();updatePermUI();buildUpcomingList();
+}
+function buildAdvanceGrid(){
+  const g=document.getElementById('advanceGrid');g.innerHTML='';
+  ADVANCE.forEach(m=>{const b=document.createElement('button');b.className='advance-btn'+(m===NS.advMin?' active':'');b.textContent=m+'min';b.onclick=()=>{NS.advMin=m;localStorage.setItem('ag_notif',JSON.stringify(NS));buildAdvanceGrid();scheduleAll()};g.appendChild(b)});
+}
+function buildSmartTimeGrid(){
+  const g=document.getElementById('smartTimeGrid');g.innerHTML='';
+  SMART_TIMEOUTS.forEach(s=>{const b=document.createElement('button');b.className='advance-btn'+(s===NS.smartTimeout?' active':'');b.textContent=s+'s';b.onclick=()=>{NS.smartTimeout=s;localStorage.setItem('ag_notif',JSON.stringify(NS));buildSmartTimeGrid()};g.appendChild(b)});
+}
+function updatePermUI(){
+  const perm='Notification' in window?Notification.permission:'denied';
+  const icons={granted:'✅',denied:'🚫',default:'🔔'};
+  const titles={granted:'Notificações ativas',denied:'Notificações bloqueadas',default:'Ativar notificações'};
+  const descs={granted:'Você receberá alertas antes das aulas',denied:'Ative nas configurações do navegador',default:'Receba alertas antes das suas aulas'};
+  document.getElementById('npermIcon').textContent=icons[perm]||'🔔';
+  document.getElementById('npermTitle').textContent=titles[perm]||titles.default;
+  document.getElementById('npermDesc').textContent=descs[perm]||descs.default;
+  const btn=document.getElementById('npermBtn');
+  const st=document.getElementById('npermStatus');
+  if(perm==='granted'){btn.style.display='none';st.textContent='Ativo';st.className='nperm-status status-granted'}
+  else if(perm==='denied'){btn.textContent='Ver instruções';st.textContent='Bloqueado';st.className='nperm-status status-denied';btn.onclick=()=>showToast('Configurações → Privacidade → Notificações','')}
+  else{btn.textContent='Permitir notificações';st.textContent='Pendente';st.className='nperm-status status-default';btn.onclick=requestPermission}
+}
+async function requestPermission(){
+  if(!('Notification'in window)){showToast('Navegador não suporta notificações','error');return}
+  const r=await Notification.requestPermission();
+  updatePermUI();
+  if(r==='granted'){NS.enabled=true;document.getElementById('toggleAlerts').checked=true;saveNotifSettings();showToast('Notificações ativadas!✓','success')}
+}
+function buildUpcomingList(){
+  const list=document.getElementById('upcomingList');if(!list)return;
+  const now=new Date(),ti=todayDayIdx();
+  const tc=classes.filter(c=>c.day===ti).map(c=>{
+    const [h,m]=c.start.split(':').map(Number);const cd=new Date(now);cd.setHours(h,m,0,0);
+    return{...c,diffMin:Math.round((cd-now)/60000)};
+  }).filter(c=>c.diffMin>-60).sort((a,b)=>a.diffMin-b.diffMin);
+  if(!tc.length){list.innerHTML='<div class="upcoming-empty">Nenhuma aula hoje 🎉</div>';return}
+  list.innerHTML='';
+  tc.forEach(c=>{
+    const el=document.createElement('div');el.className='upcoming-item';
+    el.style.borderLeftColor=c.gcal?'#4fc3f7':COLOR_HEX[c.color||0];
+    const cd=c.diffMin>0?`em ${c.diffMin}min`:c.diffMin>-60?'em curso':'';
+    el.innerHTML=`<div class="up-time">${c.start}</div><div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.74rem">${c.subject}</div><div style="font-size:.65rem;color:var(--muted)">${c.room||''}</div></div><div class="up-countdown">${cd}</div>`;
+    list.appendChild(el);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// SCHEDULE ALL
+// ══════════════════════════════════════════════════════
+function scheduleAll(){
+  scheduledMap.forEach(id=>clearTimeout(id));scheduledMap.clear();
+  if(!NS.enabled&&!NS.inApp)return;
+  const now=new Date(),ti=todayDayIdx();
+  // Classes
+  classes.forEach(cls=>{
+    if(cls.day!==ti)return;
+    const [h,m]=cls.start.split(':').map(Number);
+    const cd=new Date(now);cd.setHours(h,m,0,0);
+    const delay=cd-now-NS.advMin*60000;
+    if(delay<0)return;
+    const tid=setTimeout(()=>fireClassNotif(cls),delay);
+    scheduledMap.set('cls_'+cls.id,tid);
+  });
+  // Tasks
+  tasks.forEach(t=>{
+    if(t.status==='done')return;
+    const td=new Date(t.date+'T'+t.time);
+    const delay=td-now;
+    if(delay<0)return;
+    const tid=setTimeout(()=>fireTaskNotif(t),delay);
+    scheduledMap.set('task_'+t.id,tid);
+  });
+  updateBadge();
+}
+
+function fireClassNotif(cls){
+  const msg=`${cls.start}${cls.room?' · '+cls.room:''}${cls.teacher?' · '+cls.teacher:''}`;
+  if(NS.enabled&&'Notification'in window&&Notification.permission==='granted'){
+    try{new Notification(`📚 ${cls.subject} em ${NS.advMin}min`,{body:msg,tag:'ag_cls_'+cls.id})}catch(e){}
+  }
+  if(NS.inApp) showSmartPanel({type:'class',cls,icon:'📚',title:`${cls.subject} em ${NS.advMin} min`,body:msg,actions:[
+    {label:'Ok, anotado!',desc:'Confirmei a aula',icon:'✅',primary:true,cb:()=>dismissSmartPanel()},
+    {label:'Pular esta aula',desc:'Marcar como ausente',icon:'⏭️',cb:()=>{showToast('Aula marcada como ausente');dismissSmartPanel()}},
+    {label:'Ver detalhes',desc:'Abrir no calendário',icon:'📅',cb:()=>{switchView('calendar');dismissSmartPanel()}}
+  ]});
+}
+
+function fireTaskNotif(task){
+  const timeout=NS.smart?task.smartTimeout||NS.smartTimeout:null;
+  if(NS.enabled&&'Notification'in window&&Notification.permission==='granted'){
+    try{new Notification(`🔔 ${task.title}`,{body:task.desc||`Tarefa: ${task.category}`,tag:'ag_task_'+task.id})}catch(e){}
+  }
+  if(!NS.inApp)return;
+  const actions=buildTaskActions(task);
+  showSmartPanel({type:'task',task,icon:taskIcon(task.category),title:task.title,body:task.desc||`Categoria: ${task.category}`,timeout,actions,onTimeout:()=>{
+    markTaskMissed(task.id);
+    showToast(`Tarefa "${task.title}" marcada como não concluída`,'error');
+  }});
+  task.waitingResponse=true;saveTasks();if(currentView==='tasks')renderTasks();
+}
+
+function buildTaskActions(task){
+  return[
+    {label:'Sim, concluída!',desc:'Marcar como feita',icon:'✅',primary:true,cb:()=>{markTaskDone(task.id);dismissSmartPanel()}},
+    {label:'Ainda não',desc:'Manter como pendente',icon:'⏳',cb:()=>{dismissSmartPanel();showToast('Ok, lembro mais tarde')}},
+    {label:'Adiar 1 hora',desc:'Reagendar para daqui a 1h',icon:'⏰',cb:()=>{snoozeTask(task.id,60);dismissSmartPanel()}},
+    {label:'Não consigo hoje',desc:'Marcar como não concluída',icon:'✗',danger:true,cb:()=>{markTaskMissed(task.id);dismissSmartPanel();showToast('Tarefa marcada como não concluída','error')}}
+  ];
+}
+
+function taskIcon(cat){return{rotina:'🌅',estudo:'📖',pessoal:'👤',saude:'💪',geral:'📌'}[cat]||'📌'}
+
+function markTaskDone(id){const t=tasks.find(t=>t.id===id);if(t){t.status='done';t.waitingResponse=false;saveTasks();if(currentView==='tasks')renderTasks();updateBadge();showToast('Tarefa concluída! ✓','success')}}
+function markTaskMissed(id){const t=tasks.find(t=>t.id===id);if(t){t.status='missed';t.waitingResponse=false;t.missCount=(t.missCount||0)+1;saveTasks();if(currentView==='tasks')renderTasks();updateBadge()}}
+function snoozeTask(id,minutes){
+  const t=tasks.find(t=>t.id===id);if(!t)return;
+  const nd=new Date(new Date().getTime()+minutes*60000);
+  t.date=nd.toISOString().split('T')[0];
+  t.time=`${String(nd.getHours()).padStart(2,'0')}:${String(nd.getMinutes()).padStart(2,'0')}`;
+  t.status='pending';t.waitingResponse=false;
+  saveTasks();scheduleAll();if(currentView==='tasks')renderTasks();
+  showToast(`Adiada para ${t.time}`,'success');
+}
+
+// ══════════════════════════════════════════════════════
+// SMART NOTIF PANEL
+// ══════════════════════════════════════════════════════
+function showSmartPanel({icon,title,body,timeout,actions,onTimeout}){
+  if(activeSmartNotif) dismissSmartPanel(true);
+  activeSmartNotif={onTimeout};
+  document.getElementById('snpIcon').textContent=icon;
+  document.getElementById('snpTitle').textContent=title;
+  document.getElementById('snpBody').textContent=body;
+  const timerEl=document.getElementById('snpTimer');
+  const actEl=document.getElementById('snpActions');
+  actEl.innerHTML='';
+  actions.forEach(a=>{
+    const b=document.createElement('button');
+    b.className='snp-btn'+(a.primary?' primary':a.danger?' danger':'');
+    b.innerHTML=`<span class="snp-btn-icon">${a.icon}</span><div><span>${a.label}</span><span class="snp-btn-desc">${a.desc}</span></div>`;
+    b.onclick=()=>{if(smartCountdown){clearInterval(smartCountdown);smartCountdown=null}a.cb()};
+    actEl.appendChild(b);
+  });
+  document.getElementById('smartNotifPanel').classList.add('show');
+  if(timeout&&timeout>0){
+    let remaining=timeout;
+    timerEl.textContent=`⏱ Respondendo automaticamente em ${remaining}s`;timerEl.style.display='';
+    smartCountdown=setInterval(()=>{
+      remaining--;
+      const t=tasks.find(t=>t.waitingResponse);
+      if(t)t._remainingSeconds=remaining;
+      timerEl.textContent=`⏱ Respondendo automaticamente em ${remaining}s`;
+      if(currentView==='tasks')renderTasks();
+      if(remaining<=0){
+        clearInterval(smartCountdown);smartCountdown=null;
+        dismissSmartPanel();
+        if(activeSmartNotif&&activeSmartNotif.onTimeout)activeSmartNotif.onTimeout();
+        activeSmartNotif=null;
+      }
+    },1000);
+  }else{timerEl.style.display='none'}
+}
+
+function dismissSmartPanel(silent=false){
+  document.getElementById('smartNotifPanel').classList.remove('show');
+  if(smartCountdown){clearInterval(smartCountdown);smartCountdown=null}
+  tasks.forEach(t=>{t.waitingResponse=false;delete t._remainingSeconds});
+  if(!silent)saveTasks();if(currentView==='tasks')renderTasks();
+  activeSmartNotif=null;
+}
+
+function testSmartNotif(){
+  const testTask={id:'test',title:'Você já acordou?',desc:'Rotina matinal',category:'rotina',smartTimeout:NS.smartTimeout,waitingResponse:false,missCount:0};
+  fireTaskNotif(testTask);
+}
+
+// ══════════════════════════════════════════════════════
+// BADGE
+// ══════════════════════════════════════════════════════
+function updateBadge(){
+  const badge=document.getElementById('notifBadge');
+  const now=new Date(),ti=todayDayIdx();
+  const upcomingClasses=classes.filter(c=>{if(c.day!==ti)return false;const[h,m]=c.start.split(':').map(Number);const d=new Date(now);d.setHours(h,m,0,0);return d>now}).length;
+  const pendingTasks=tasks.filter(t=>t.status==='pending'||t.status==='missed').length;
+  const total=upcomingClasses+pendingTasks;
+  if(total>0){badge.textContent=total>9?'9+':total;badge.classList.add('show')}
+  else badge.classList.remove('show');
+}
+
+// ══════════════════════════════════════════════════════
+// MODAL UTILS + TOAST
+// ══════════════════════════════════════════════════════
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id)}));
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+(type||'');
+  setTimeout(()=>t.className='toast',2700);
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+buildColorPicker();
+renderGrid();
+renderTasks();
+scheduleAll();
+updateBadge();
+updateOnline();
+setInterval(()=>{scheduleAll();updateBadge();buildUpcomingList()},60000);
+</script>
+</body>
+</html>
